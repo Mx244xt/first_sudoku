@@ -352,6 +352,12 @@ section {
   color: #ffffff;
 }
 
+.subPanel:disabled {
+  opacity: 0.4;
+  cursor: default;
+  box-shadow: none;
+}
+
 @media screen and (min-width: 601px) {
   .panel:hover {
     background-color: #e7f3ff;
