@@ -16,6 +16,69 @@ const MISS_TEXT_COLOR = '#FF0000';
 const ANSWER_COLOR = '#4f7ca1';
 
 const targetElements = document.getElementsByClassName('cell');
+
+// セルに入力済みの数字（初期表示・正解入力）は data-value で管理する。
+// メモ表示を子要素として描画しても textContent に混ざらないようにするため。
+function getCellValue(element) {
+  return element.getAttribute('data-value') || '';
+}
+
+// メモ機能の状態（セルID -> メモ数字のSet）
+let memoMode = false;
+const memoMap = {};
+
+function renderMemos(cell) {
+  const old = cell.querySelector('.memo-grid');
+  if (old) old.remove();
+  const memos = memoMap[ cell.getAttribute('id') ];
+  if (!memos || memos.size === 0 || getCellValue(cell) !== '') return;
+  const grid = document.createElement('div');
+  grid.classList.add('memo-grid');
+  for (let i = 1; i <= 9; i++) {
+    const slot = document.createElement('span');
+    slot.textContent = memos.has(i) ? i : '';
+    grid.appendChild(slot);
+  }
+  cell.appendChild(grid);
+}
+
+function toggleMemo(cell, num) {
+  num = Number(num);
+  const id = cell.getAttribute('id');
+  if (!memoMap[ id ]) memoMap[ id ] = new Set();
+  if (memoMap[ id ].has(num)) {
+    memoMap[ id ].delete(num);
+  } else {
+    memoMap[ id ].add(num);
+  }
+  renderMemos(cell);
+}
+
+function clearMemos(cell) {
+  delete memoMap[ cell.getAttribute('id') ];
+  renderMemos(cell);
+}
+
+// 正解が入った数字を、同じ行・列・ブロックのメモから取り除く
+function removeMemoFromPeers(cell, num) {
+  num = Number(num);
+  const CLASS_LIST = cell.classList;
+  for (let i = 0; i < targetElements.length; i++) {
+    const ELEMENT = targetElements[ i ];
+    if (ELEMENT === cell) continue;
+    let sameArea = false;
+    for (let k = 1; k <= 3; k++) {
+      if (ELEMENT.classList.contains(CLASS_LIST[ k ])) sameArea = true;
+    }
+    if (!sameArea) continue;
+    const memos = memoMap[ ELEMENT.getAttribute('id') ];
+    if (memos && memos.has(num)) {
+      memos.delete(num);
+      renderMemos(ELEMENT);
+    }
+  }
+}
+
 const body = document.body;
 const sideMenu = document.getElementsByClassName('side_menu');
 const closeButton = document.getElementsByClassName("close_button");
@@ -84,7 +147,7 @@ areaHighlightFlag();
 
 function cellSelectionEvent() {
   for (let i = 0; i < targetElements.length; i++) {
-    if (targetElements[ i ].textContent === "" && init) {
+    if (getCellValue(targetElements[ i ]) === "" && init) {
       colorizeSelection(targetElements[ i ]);
       clickedElement = targetElements[ i ];
       init = false;
@@ -98,7 +161,7 @@ function cellSelectionEvent() {
 cellSelectionEvent();
 
 function colorizeSelection(clickedElement) {
-  const SAME_NUMBER = clickedElement.textContent;
+  const SAME_NUMBER = getCellValue(clickedElement);
   saveCell = clickedElement
   answer = clickedElement.getAttribute('data-ans');
   cellNo = clickedElement.getAttribute('id');
@@ -125,7 +188,7 @@ function areaHighlight(element, classList) {
 
 function highlightSameNumber(ELEMENT, SAME_NUMBER) {
   if (!highlightSameNumberOff) return;
-  if (ELEMENT.textContent == SAME_NUMBER && SAME_NUMBER != "") {
+  if (getCellValue(ELEMENT) == SAME_NUMBER && SAME_NUMBER != "") {
     ELEMENT.style.backgroundColor = CELL_COLOR;
   } else {
     ELEMENT.style.backgroundColor = '';
@@ -156,7 +219,7 @@ function targetCount() {
 function occurrences(matrix, num) {
   let count = 0;
   for (let i = 0; i < matrix.length; i++) {
-    if (matrix[ i ].textContent == num) {
+    if (getCellValue(matrix[ i ]) == num) {
       count++;
     }
   }
@@ -174,28 +237,82 @@ for (let i = 0; i < panels.length; i++) {
 function inputNumber(num) {
   console.log(clickedElement)
   if (num) {
+    // メモモード中は、未入力セルへの数字タップをメモの付け外しとして扱う
+    if (memoMode && clickedElement && getCellValue(clickedElement) === '') {
+      toggleMemo(clickedElement, num);
+      return;
+    }
     if (num == answer) {
       clickedElement.textContent = num;
+      clickedElement.setAttribute('data-value', num);
       clickedElement.style.backgroundColor = CELL_COLOR;
       clickedElement.style.color = ANSWER_COLOR;
+      clearMemos(clickedElement);
+      removeMemoFromPeers(clickedElement, num);
       colorizeSelection(saveCell);
       targetCount();
     } else {
-      if (!clickedElement.textContent) {
-        clickedElement.textContent = num;
-        clickedElement.style.backgroundColor = MISS_COLOR;
-        clickedElement.style.color = MISS_TEXT_COLOR;
+      if (!getCellValue(clickedElement)) {
+        const missCell = clickedElement;
+        missCell.textContent = num;
+        missCell.style.backgroundColor = MISS_COLOR;
+        missCell.style.color = MISS_TEXT_COLOR;
         missAnimetion();
         missCounter++;
         document.getElementById('miss').textContent = "miss: " + missCounter;
         setTimeout(() => {
-          clickedElement.style.backgroundColor = CELL_COLOR;
-          clickedElement.textContent = null;
+          missCell.style.backgroundColor = CELL_COLOR;
+          missCell.textContent = null;
+          renderMemos(missCell);
         }, 1000);
       }
     }
   }
 }
+
+// メモモードの切り替えボタン
+function memoToggleEvent() {
+  const memoToggle = document.getElementById('memoToggle');
+  if (!memoToggle) return;
+  memoToggle.addEventListener('click', () => {
+    memoMode = !memoMode;
+    memoToggle.classList.toggle('active', memoMode);
+    memoToggle.setAttribute('aria-pressed', memoMode);
+    memoToggle.textContent = memoMode ? 'メモ：ON' : 'メモ：OFF';
+  });
+}
+memoToggleEvent();
+
+// ヒント：選択中の未入力セル（なければ最初の未入力セル）に正解を表示する
+function hintEvent() {
+  const hintButton = document.getElementById('hintButton');
+  if (!hintButton) return;
+  hintButton.addEventListener('click', () => {
+    let cell = clickedElement;
+    if (!cell || getCellValue(cell) !== '') {
+      cell = null;
+      for (let i = 0; i < targetElements.length; i++) {
+        if (getCellValue(targetElements[ i ]) === '') {
+          cell = targetElements[ i ];
+          break;
+        }
+      }
+    }
+    if (!cell) return;
+    clickedElement = cell;
+    colorizeSelection(cell);
+    const num = cell.getAttribute('data-ans');
+    cell.textContent = num;
+    cell.setAttribute('data-value', num);
+    cell.style.backgroundColor = CELL_COLOR;
+    cell.style.color = ANSWER_COLOR;
+    clearMemos(cell);
+    removeMemoFromPeers(cell, num);
+    colorizeSelection(cell);
+    targetCount();
+  });
+}
+hintEvent();
 
 function missAnimetion() {
   document.getElementById(cellNo).animate([

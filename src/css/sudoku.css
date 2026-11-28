@@ -230,6 +230,34 @@ button {
   border: 0.5px solid #cfcfcf;
   font-size: 4vmin;
   cursor: pointer;
+  /* タップしやすさ：ダブルタップズームの遅延をなくし、連打時の選択を防ぐ */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: rgba(79, 124, 161, 0.15);
+}
+
+.cell:active {
+  background-color: #e7f3ff;
+}
+
+/* メモ（候補数字）の3x3表示 */
+.memo-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  pointer-events: none;
+}
+
+.memo-grid span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4vmin;
+  line-height: 1;
+  color: #888;
 }
 
 .col3,
@@ -286,6 +314,43 @@ section {
   border-radius: 1vmin;
   font-size: 4vmin;
   color: #4f7ca1;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.panel:active {
+  background-color: #e7f3ff;
+}
+
+/* メモ切替・ヒントのサブボタン */
+#subPanel-container {
+  margin-top: 1vh;
+  display: flex;
+  justify-content: center;
+  gap: 2vmin;
+}
+
+.subPanel {
+  padding: 1vmin 3vmin;
+  border: 0.1vmin solid #4f7ca1;
+  box-shadow: 0px 5px 5px #e2e2e2;
+  background-color: var(--base-color);
+  border-radius: 1vmin;
+  font-size: 2.5vmin;
+  color: #4f7ca1;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.subPanel:active {
+  background-color: #e7f3ff;
+}
+
+.subPanel.active {
+  background-color: #4f7ca1;
+  color: #ffffff;
 }
 
 /* メディアクエリ */
@@ -315,5 +380,14 @@ section {
     font-size: 6vw;
     border-radius: 1vmin;
     border: 0.1vmin solid #4f7ca1;
+  }
+
+  .memo-grid span {
+    font-size: 2.2vw;
+  }
+
+  .subPanel {
+    font-size: 4vw;
+    padding: 1.5vmin 5vmin;
   }
 }
