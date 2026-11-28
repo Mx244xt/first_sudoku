@@ -1,10 +1,34 @@
 const urlParams = new URLSearchParams(window.location.search);
 const difficulty = urlParams.get('value');
 
-localStorage.clear();
+// 途中保存（sudoku-progress）が同じ難易度で残っていれば、その問題を復元する。
+// 保存データ自体は clickEvent.js が読み込んで盤面へ反映する。
+function loadSaveData() {
+  try {
+    const raw = localStorage.getItem('sudoku-progress');
+    if (!raw) {
+      return null;
+    }
+    const data = JSON.parse(raw);
+    if (!data || String(data.difficulty) !== String(difficulty) || !data.board) {
+      return null;
+    }
+    return data;
+  } catch (e) {
+    return null;
+  }
+}
+
 async function createBoard() {
   const gridContainer = document.getElementById("grid-container");
-  let board = problemGeneration(difficulty);
+  const saveData = loadSaveData();
+  let board;
+  if (saveData) {
+    board = saveData.board;
+    window.__sudokuRestore = saveData;
+  } else {
+    board = problemGeneration(difficulty);
+  }
   if(window.localStorage) {
     let json = JSON.stringify(board, undefined, 1);
     localStorage.setItem('board', json);
