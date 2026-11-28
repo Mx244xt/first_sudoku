@@ -13,11 +13,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # React 版（app/）の単体・統合テストと、現行版の jsdom テストを通してから配信する
+      - name: Test
+        run: |
+          npm run test:unit
+          npm test
+
+      # React 化フェーズ3：配信対象を src（Vanilla JS）の直接コピーから
+      # Vite のビルド成果物（dist）へ切り替えた
+      - name: Build
+        run: npm run build
+
       - name: Deploy
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-        run: aws s3 cp --recursive --region us-east-1 src s3://sudoku-mx244.com
+        run: aws s3 cp --recursive --region us-east-1 dist s3://sudoku-mx244.com
 
       # S3へ反映しただけではCloudFrontのキャッシュが残り旧版が配信され続けるため、
       # デプロイのたびに必ずキャッシュを無効化する（2026-11-28に追加）
