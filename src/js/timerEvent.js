@@ -14,6 +14,12 @@ pauseButton.addEventListener('click', () => {
   timerPause();
 });
 resetButton.addEventListener('click', () => {
+  // リセットは新しい問題でやり直す操作なので、途中保存を消してから読み直す
+  try {
+    localStorage.removeItem('sudoku-progress');
+  } catch (e) {
+    // 何もしない
+  }
   location.reload();
 });
 

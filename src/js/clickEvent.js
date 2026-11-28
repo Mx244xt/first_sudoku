@@ -89,7 +89,8 @@ function captureState() {
   for (let i = 0; i < targetElements.length; i++) {
     const ELEMENT = targetElements[ i ];
     const VALUE = getCellValue(ELEMENT);
-    if (VALUE !== '') {
+    // 初期表示の数字は盤面データ側で持っているので、控えには含めない
+    if (VALUE !== '' && ELEMENT.getAttribute('data-given') !== 'true') {
       values[ ELEMENT.getAttribute('id') ] = VALUE;
     }
   }
@@ -153,6 +154,7 @@ function undoLastAction() {
   }
   targetCount();
   updateUndoButton();
+  saveProgress();
 }
 
 // 消しゴム：選択中のセルに入れた数字やメモを取り消す（初期表示の数字は消せない）
@@ -178,7 +180,81 @@ function eraseCell() {
   clearMemos(clickedElement);
   colorizeSelection(clickedElement);
   targetCount();
+  saveProgress();
 }
+
+// ===== 途中保存（localStorage）とクリア統計 =====
+const SAVE_KEY = 'sudoku-progress';
+const STATS_KEY = 'sudoku-stats';
+let statsRecorded = false;
+
+// 操作のたびに、問題・入力値・メモ・ミス数・経過時間を保存する
+function saveProgress() {
+  if (statsRecorded) {
+    return;
+  }
+  try {
+    const state = captureState();
+    state.difficulty = difficulty;
+    state.board = board;
+    state.elapsed = elapsedTime;
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  } catch (e) {
+    // 保存に失敗してもゲーム自体は続行する
+  }
+}
+
+function clearSave() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch (e) {
+    // 何もしない
+  }
+}
+
+// クリア時に統計（クリア回数とベストタイム）を記録し、途中保存を消す
+function recordStats() {
+  if (statsRecorded) {
+    return;
+  }
+  statsRecorded = true;
+  try {
+    const raw = localStorage.getItem(STATS_KEY);
+    const stats = raw ? JSON.parse(raw) : { clears: {}, bestTimes: {} };
+    const KEY = String(difficulty);
+    stats.clears[ KEY ] = (stats.clears[ KEY ] || 0) + 1;
+    if (!stats.bestTimes[ KEY ] || elapsedTime < stats.bestTimes[ KEY ]) {
+      stats.bestTimes[ KEY ] = elapsedTime;
+    }
+    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  } catch (e) {
+    // 保存に失敗してもゲーム自体は続行する
+  }
+  clearSave();
+}
+
+// 開き直したときは、保存済みの入力値・メモ・ミス数・経過時間を盤面に戻す
+function restoreProgress() {
+  const data = window.__sudokuRestore;
+  if (!data) {
+    return;
+  }
+  window.__sudokuRestore = null;
+  applyState({
+    values: data.values || {},
+    memos: data.memos || {},
+    miss: data.miss || 0
+  });
+  if (data.elapsed) {
+    elapsedTime = data.elapsed;
+  }
+  if (clickedElement) {
+    colorizeSelection(clickedElement);
+  }
+}
+window.addEventListener('DOMContentLoaded', () => {
+  restoreProgress();
+});
 
 const body = document.body;
 const sideMenu = document.getElementsByClassName('side_menu');
@@ -313,6 +389,7 @@ function targetCount() {
       if (allCount == 9) {
         const FINISH = document.querySelectorAll(".cell");
         FINISH.forEach(fin => fin.style.backgroundColor = LINE_COLOR);
+        recordStats();
         timerPause();
         document.body.classList.add('cherry-blossom-container')
         cherryBlossom();
@@ -346,6 +423,7 @@ function inputNumber(num) {
     if (memoMode && clickedElement && getCellValue(clickedElement) === '') {
       pushHistory();
       toggleMemo(clickedElement, num);
+      saveProgress();
       return;
     }
     if (num == answer) {
@@ -358,6 +436,7 @@ function inputNumber(num) {
       removeMemoFromPeers(clickedElement, num);
       colorizeSelection(saveCell);
       targetCount();
+      saveProgress();
     } else {
       if (!getCellValue(clickedElement)) {
         const missCell = clickedElement;
@@ -418,6 +497,7 @@ function hintEvent() {
     removeMemoFromPeers(cell, num);
     colorizeSelection(cell);
     targetCount();
+    saveProgress();
   });
 }
 hintEvent();
