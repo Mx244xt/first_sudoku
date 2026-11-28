@@ -6,6 +6,20 @@ body {
   font-family: 'Hiragino Kaku Gothic Pro', 'Meiryo', sans-serif;
 }
 
+/* ダークモード（ゲーム画面の設定で切り替え、トップ画面にも反映） */
+html.dark body {
+  background-color: #20242c;
+  color: #eeeeee;
+}
+
+html.dark #statsInfo {
+  color: #9aa3b2;
+}
+
+html.dark #demo {
+  color: #eeeeee;
+}
+
 img {
   width: 40vmin;
 }
