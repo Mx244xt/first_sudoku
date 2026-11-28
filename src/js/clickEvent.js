@@ -79,6 +79,107 @@ function removeMemoFromPeers(cell, num) {
   }
 }
 
+// Undo用に、操作直前の盤面（入力値・メモ・ミス数）を丸ごと控える。
+// 1手ごとの差分管理より単純で、メモの自動消去なども確実に巻き戻せる。
+const historyStack = [];
+const HISTORY_LIMIT = 200;
+
+function captureState() {
+  const values = {};
+  for (let i = 0; i < targetElements.length; i++) {
+    const ELEMENT = targetElements[ i ];
+    const VALUE = getCellValue(ELEMENT);
+    if (VALUE !== '') {
+      values[ ELEMENT.getAttribute('id') ] = VALUE;
+    }
+  }
+  const memos = {};
+  for (const ID in memoMap) {
+    memos[ ID ] = Array.from(memoMap[ ID ]);
+  }
+  return { values: values, memos: memos, miss: missCounter };
+}
+
+function applyState(state) {
+  for (const ID in memoMap) {
+    delete memoMap[ ID ];
+  }
+  for (const ID in state.memos) {
+    memoMap[ ID ] = new Set(state.memos[ ID ]);
+  }
+  for (let i = 0; i < targetElements.length; i++) {
+    const ELEMENT = targetElements[ i ];
+    if (ELEMENT.getAttribute('data-given') !== 'true') {
+      const VALUE = state.values[ ELEMENT.getAttribute('id') ] || '';
+      if (VALUE !== '') {
+        ELEMENT.textContent = VALUE;
+        ELEMENT.setAttribute('data-value', VALUE);
+        ELEMENT.style.color = ANSWER_COLOR;
+      } else {
+        ELEMENT.textContent = '';
+        ELEMENT.removeAttribute('data-value');
+        ELEMENT.style.color = '';
+      }
+    }
+    renderMemos(ELEMENT);
+  }
+  missCounter = state.miss;
+  document.getElementById('miss').textContent = missCounter > 0 ? "miss: " + missCounter : "";
+}
+
+function pushHistory() {
+  historyStack.push(captureState());
+  if (historyStack.length > HISTORY_LIMIT) {
+    historyStack.shift();
+  }
+  updateUndoButton();
+}
+
+function updateUndoButton() {
+  const undoButton = document.getElementById('undoButton');
+  if (undoButton) {
+    undoButton.disabled = historyStack.length === 0;
+  }
+}
+
+function undoLastAction() {
+  if (historyStack.length === 0) {
+    return;
+  }
+  const state = historyStack.pop();
+  applyState(state);
+  if (clickedElement) {
+    colorizeSelection(clickedElement);
+  }
+  targetCount();
+  updateUndoButton();
+}
+
+// 消しゴム：選択中のセルに入れた数字やメモを取り消す（初期表示の数字は消せない）
+function eraseCell() {
+  if (!clickedElement) {
+    return;
+  }
+  if (clickedElement.getAttribute('data-given') === 'true') {
+    return;
+  }
+  const ID = clickedElement.getAttribute('id');
+  const hasValue = getCellValue(clickedElement) !== '';
+  const hasMemo = memoMap[ ID ] && memoMap[ ID ].size > 0;
+  if (!hasValue && !hasMemo) {
+    return;
+  }
+  pushHistory();
+  if (hasValue) {
+    clickedElement.textContent = '';
+    clickedElement.removeAttribute('data-value');
+    clickedElement.style.color = '';
+  }
+  clearMemos(clickedElement);
+  colorizeSelection(clickedElement);
+  targetCount();
+}
+
 const body = document.body;
 const sideMenu = document.getElementsByClassName('side_menu');
 const closeButton = document.getElementsByClassName("close_button");
@@ -202,6 +303,10 @@ function targetCount() {
   let allCount = 0;
   for (let i = 1; i <= 9; i++) {
     const COUNT = occurrences(TARGET_ELEMENT, i);
+    if (COUNT < 9) {
+      // 消しゴムやUndoで数が減ったら、入力パネルの数字も戻す
+      document.getElementById('panelNo.' + i).textContent = i;
+    }
     if (COUNT === 9) {
       document.getElementById('panelNo.' + i).textContent = "";
       allCount++;
@@ -239,10 +344,12 @@ function inputNumber(num) {
   if (num) {
     // メモモード中は、未入力セルへの数字タップをメモの付け外しとして扱う
     if (memoMode && clickedElement && getCellValue(clickedElement) === '') {
+      pushHistory();
       toggleMemo(clickedElement, num);
       return;
     }
     if (num == answer) {
+      pushHistory();
       clickedElement.textContent = num;
       clickedElement.setAttribute('data-value', num);
       clickedElement.style.backgroundColor = CELL_COLOR;
@@ -299,6 +406,7 @@ function hintEvent() {
       }
     }
     if (!cell) return;
+    pushHistory();
     clickedElement = cell;
     colorizeSelection(cell);
     const num = cell.getAttribute('data-ans');
@@ -313,6 +421,71 @@ function hintEvent() {
   });
 }
 hintEvent();
+
+// もどす（Undo）ボタン
+function undoEvent() {
+  const undoButton = document.getElementById('undoButton');
+  if (!undoButton) return;
+  undoButton.addEventListener('click', () => {
+    undoLastAction();
+  });
+}
+undoEvent();
+
+// 消しゴムボタン
+function eraseEvent() {
+  const eraseButton = document.getElementById('eraseButton');
+  if (!eraseButton) return;
+  eraseButton.addEventListener('click', () => {
+    eraseCell();
+  });
+}
+eraseEvent();
+
+// キーボード操作：1〜9で入力、Backspace/Deleteで消去、Ctrl+ZでUndo、
+// Mでメモ切替、Hでヒント、矢印キーでセル移動
+function keyboardEvent() {
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey) {
+      if (e.key === 'z' || e.key === 'Z') {
+        e.preventDefault();
+        undoLastAction();
+      }
+      return;
+    }
+    if (/^[1-9]$/.test(e.key)) {
+      inputNumber(e.key);
+    } else if (e.key === 'Backspace' || e.key === 'Delete') {
+      eraseCell();
+    } else if (e.key === 'm' || e.key === 'M') {
+      const memoToggle = document.getElementById('memoToggle');
+      if (memoToggle) memoToggle.click();
+    } else if (e.key === 'h' || e.key === 'H') {
+      const hintButton = document.getElementById('hintButton');
+      if (hintButton) hintButton.click();
+    } else if (e.key.startsWith('Arrow')) {
+      e.preventDefault();
+      moveSelection(e.key);
+    }
+  });
+}
+keyboardEvent();
+
+function moveSelection(key) {
+  if (!clickedElement) return;
+  const NO = Number(clickedElement.getAttribute('id').replace('No.', ''));
+  let row = Math.floor((NO - 1) / 9);
+  let col = (NO - 1) % 9;
+  if (key === 'ArrowUp') row = Math.max(0, row - 1);
+  if (key === 'ArrowDown') row = Math.min(8, row + 1);
+  if (key === 'ArrowLeft') col = Math.max(0, col - 1);
+  if (key === 'ArrowRight') col = Math.min(8, col + 1);
+  const NEXT = document.getElementById('No.' + (row * 9 + col + 1));
+  if (NEXT) {
+    clickedElement = NEXT;
+    colorizeSelection(NEXT);
+  }
+}
 
 function missAnimetion() {
   document.getElementById(cellNo).animate([

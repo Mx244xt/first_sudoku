@@ -24,6 +24,8 @@ async function createBoard() {
       if (board[ 1 ][ row - 1 ][ col - 1 ] != 0) {
         cell.textContent = board[ 1 ][ row - 1 ][ col - 1 ];
         cell.setAttribute('data-value', board[ 1 ][ row - 1 ][ col - 1 ]);
+        // 最初から表示されているセル（消しゴムやUndoで消えないように印を付ける）
+        cell.setAttribute('data-given', 'true');
       }
       gridContainer.appendChild(cell);
       count++;
