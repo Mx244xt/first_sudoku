@@ -3,6 +3,39 @@
   --side-color: #e5e5e5;
 }
 
+/* ダークモード（html.dark は theme.js と設定スイッチで付け外しする） */
+html.dark {
+  --base-color: #20242c;
+  --side-color: #2c313c;
+}
+
+html.dark body {
+  color: #eeeeee;
+}
+
+html.dark .feature_description {
+  color: #9aa3b2;
+}
+
+html.dark .cell {
+  border-color: #4a4f57;
+}
+
+html.dark .panel,
+html.dark .subPanel {
+  box-shadow: 0px 5px 5px rgba(0, 0, 0, 0.5);
+}
+
+html.dark .cell:active,
+html.dark .panel:active,
+html.dark .subPanel:active {
+  background-color: #33424f;
+}
+
+html.dark .memo-grid span {
+  color: #a8b0bd;
+}
+
 body {
   margin: 0;
   color: #000;
@@ -361,6 +394,10 @@ section {
 @media screen and (min-width: 601px) {
   .panel:hover {
     background-color: #e7f3ff;
+  }
+
+  html.dark .panel:hover {
+    background-color: #33424f;
   }
 }
 

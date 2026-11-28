@@ -9,11 +9,19 @@ let json = localStorage.getItem('board');
 let board = JSON.parse(json);
 let clickedElement;
 
-const LINE_COLOR = "#E4E6F3";
-const CELL_COLOR = "#B9DEF8";
+// ハイライト色はダークモードに合わせて切り替える
+let LINE_COLOR = "#E4E6F3";
+let CELL_COLOR = "#B9DEF8";
 const MISS_COLOR = '#f7c1ca';
 const MISS_TEXT_COLOR = '#FF0000';
-const ANSWER_COLOR = '#4f7ca1';
+let ANSWER_COLOR = '#4f7ca1';
+
+function applyThemeColors() {
+  const dark = document.documentElement.classList.contains('dark');
+  LINE_COLOR = dark ? "#3a4157" : "#E4E6F3";
+  CELL_COLOR = dark ? "#2f5d7d" : "#B9DEF8";
+  ANSWER_COLOR = dark ? '#8fc3e8' : '#4f7ca1';
+}
 
 const targetElements = document.getElementsByClassName('cell');
 
@@ -308,6 +316,34 @@ function highlightSameNumFlag() {
   });
 }
 highlightSameNumFlag();
+
+// ダークモード切替（設定は端末に保存され、トップ画面にも反映される）
+function darkModeEvent() {
+  const darkModeInput = document.getElementById('darkMode');
+  if (!darkModeInput) return;
+  darkModeInput.checked = document.documentElement.classList.contains('dark');
+  applyThemeColors();
+  darkModeInput.addEventListener('change', () => {
+    document.documentElement.classList.toggle('dark', darkModeInput.checked);
+    try {
+      localStorage.setItem('sudoku-theme', darkModeInput.checked ? 'dark' : 'light');
+    } catch (e) {
+      // 保存できなくても切替自体は行う
+    }
+    applyThemeColors();
+    // 入力済みの数字の色とハイライトを新しい配色で描き直す
+    for (let i = 0; i < targetElements.length; i++) {
+      const ELEMENT = targetElements[ i ];
+      if (getCellValue(ELEMENT) !== '' && ELEMENT.getAttribute('data-given') !== 'true') {
+        ELEMENT.style.color = ANSWER_COLOR;
+      }
+    }
+    if (clickedElement) {
+      colorizeSelection(clickedElement);
+    }
+  });
+}
+darkModeEvent();
 
 function areaHighlightFlag() {
   let areaHighlightFlag = document.getElementById('areaHighlight');

@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script type="text/javascript" src="./js/theme.js"></script>
     <title>数独アプリ</title>
     <link rel="stylesheet" href="./css/reset.css" />
     <link rel="stylesheet" href="./css/sudoku.css" />
@@ -62,6 +63,17 @@
         </ul>
         <div class="feature_description">
           選んだマスが所在する行、列、ブロックをハイライト
+        </div>
+        <ul class="side_menu_list">
+          <li>ダークモード</li>
+          <label class="switch__label">
+            <input id="darkMode" type="checkbox" class="switch__input" />
+            <span class="switch__content"></span>
+            <span class="switch__circle"></span>
+          </label>
+        </ul>
+        <div class="feature_description">
+          画面を暗い配色にする（トップ画面にも反映）
         </div>
       </nav>
     </div>
