@@ -23,6 +23,7 @@ async function createBoard() {
       cell.setAttribute('data-ans', (board[ 0 ][ row - 1 ][ col - 1 ]));
       if (board[ 1 ][ row - 1 ][ col - 1 ] != 0) {
         cell.textContent = board[ 1 ][ row - 1 ][ col - 1 ];
+        cell.setAttribute('data-value', board[ 1 ][ row - 1 ][ col - 1 ]);
       }
       gridContainer.appendChild(cell);
       count++;
