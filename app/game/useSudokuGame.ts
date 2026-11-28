@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { generateProblem, type Board } from '../lib/generator';
 import {
+  generateDailyProblem,
+  loadDailyRecord,
+  recordDailyClear,
+  todayDateKey,
+  type DailyRecord,
+} from '../lib/daily';
+import { playSound } from '../lib/sound';
+import {
+  clearDailyProgress,
   clearProgress,
+  loadDailyProgress,
   loadProgressFor,
   recordClear,
   saveBoard,
+  saveDailyProgress,
   saveProgress,
 } from '../lib/storage';
 import { confetti } from '../lib/confetti';
@@ -49,8 +60,31 @@ export interface GameState {
 
 const HISTORY_LIMIT = 200;
 
-function initState(difficulty: string): GameState {
-  const saved = loadProgressFor(difficulty);
+function initState(
+  difficulty: string,
+  daily: boolean,
+  dateKey: string
+): GameState {
+  // デイリーチャレンジの問題はその日の分を1回だけ生成して使い回す
+  const dailyBoard: [Board, Board] | null = daily
+    ? generateDailyProblem(dateKey)
+    : null;
+  let saved = null;
+  if (daily) {
+    // デイリーチャレンジの途中保存は、その日の問題と一致する場合だけ復元する
+    // （日が変わって問題が入れ替わっていたら破棄して今日の問題から始める）
+    const dailySaved = loadDailyProgress();
+    if (
+      dailySaved &&
+      JSON.stringify(dailySaved.board) === JSON.stringify(dailyBoard)
+    ) {
+      saved = dailySaved;
+    } else {
+      clearDailyProgress();
+    }
+  } else {
+    saved = loadProgressFor(difficulty);
+  }
   let solution: Board;
   let puzzle: Board;
   let values: Record<string, string> = {};
@@ -63,6 +97,8 @@ function initState(difficulty: string): GameState {
     memos = saved.memos || {};
     miss = saved.miss || 0;
     elapsed = saved.elapsed || 0;
+  } else if (daily) {
+    [solution, puzzle] = dailyBoard as [Board, Board];
   } else {
     [solution, puzzle] = generateProblem(Number(difficulty));
   }
@@ -119,8 +155,18 @@ function copyMemos(
   return copy;
 }
 
-export function useSudokuGame(difficulty: string) {
-  const [state, setState] = useState<GameState>(() => initState(difficulty));
+export function useSudokuGame(
+  difficulty: string,
+  options?: { daily?: boolean; dateKey?: string }
+) {
+  const daily = options?.daily ?? false;
+  const dateKey = options?.dateKey ?? todayDateKey();
+  const [state, setState] = useState<GameState>(() =>
+    initState(difficulty, daily, dateKey)
+  );
+  const [dailyRecord, setDailyRecord] = useState<DailyRecord | null>(() =>
+    daily ? loadDailyRecord() : null
+  );
   const stateRef = useRef(state);
   const missTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -131,14 +177,19 @@ export function useSudokuGame(difficulty: string) {
     stateRef.current = next;
     setState(next);
     if (save && !next.finished) {
-      saveProgress({
+      const progress = {
         values: next.values,
         memos: next.memos,
         miss: next.miss,
-        difficulty,
-        board: [next.solution, next.puzzle],
+        difficulty: daily ? 'daily' : difficulty,
+        board: [next.solution, next.puzzle] as [Board, Board],
         elapsed: next.elapsed,
-      });
+      };
+      if (daily) {
+        saveDailyProgress(progress);
+      } else {
+        saveProgress(progress);
+      }
     }
     return next;
   }
@@ -181,6 +232,7 @@ export function useSudokuGame(difficulty: string) {
     let memos = copyMemos(s.memos);
     delete memos[id];
     memos = removeMemoFromPeers(memos, index, num);
+    playSound('place');
     update(
       {
         ...withHistory(s),
@@ -219,6 +271,7 @@ export function useSudokuGame(difficulty: string) {
       if (missTimeoutRef.current) {
         clearTimeout(missTimeoutRef.current);
       }
+      playSound('error');
       update({ miss: s.miss + 1, missCell: { index, num } });
       missTimeoutRef.current = setTimeout(() => {
         update({ missCell: null });
@@ -305,7 +358,12 @@ export function useSudokuGame(difficulty: string) {
 
   function reset(): void {
     // リセットは新しい問題でやり直す操作なので、途中保存を消してから読み直す
-    clearProgress();
+    // （デイリーチャレンジは日付シードのため、同じ日の問題でやり直しになる）
+    if (daily) {
+      clearDailyProgress();
+    } else {
+      clearProgress();
+    }
     window.location.reload();
   }
 
@@ -335,9 +393,15 @@ export function useSudokuGame(difficulty: string) {
     const counts = countByDigit(state);
     const cleared = counts.slice(1).every((c) => c === 9);
     if (cleared) {
-      recordClear(difficulty, state.elapsed);
-      clearProgress();
+      if (daily) {
+        setDailyRecord(recordDailyClear(dateKey, state.elapsed));
+        clearDailyProgress();
+      } else {
+        recordClear(difficulty, state.elapsed);
+        clearProgress();
+      }
       update({ finished: true, running: false });
+      playSound('clear');
       confetti();
     }
     // values が変わったときだけ判定すれば十分
@@ -376,6 +440,9 @@ export function useSudokuGame(difficulty: string) {
 
   return {
     state,
+    daily,
+    dateKey,
+    dailyRecord,
     inputNumber,
     hint,
     erase,

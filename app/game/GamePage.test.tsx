@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import GamePage from './GamePage';
 import { generateProblem } from '../lib/generator';
+import { generateDailyProblem, todayDateKey } from '../lib/daily';
 import type { ProgressData } from '../lib/storage';
 
 // jsdom には Canvas 実装がないため、紙吹雪の描画先だけスタブする
@@ -265,6 +266,92 @@ test('ダークモード切替が html のクラスと保存に反映される',
   fireEvent.click(toggle);
   expect(document.documentElement.classList.contains('dark')).toBe(false);
   expect(localStorage.getItem('sudoku-theme')).toBe('light');
+});
+
+describe('デイリーチャレンジ', () => {
+  test('同じ日は同じ問題が出る（決定論的）', () => {
+    const { container } = renderGame('value=40&mode=daily');
+    const answers = cells(container).map((c) => c.getAttribute('data-ans'));
+    // タイトルにデイリーチャレンジと日付が出る
+    expect(document.getElementById('title')?.textContent).toContain(
+      'デイリーチャレンジ'
+    );
+    cleanup();
+    localStorage.clear();
+    const { container: container2 } = renderGame('value=40&mode=daily');
+    const answers2 = cells(container2).map((c) =>
+      c.getAttribute('data-ans')
+    );
+    expect(answers2).toEqual(answers);
+  });
+
+  test('クリアするとデイリー記録にストリークが残り、通常統計には入らない', () => {
+    const board = generateDailyProblem(todayDateKey());
+    const solution = board[0];
+    const puzzle = board[1];
+    // 最後の1マス以外を入力済みにした途中保存を作る
+    const values: Record<string, string> = {};
+    let lastId = '';
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (puzzle[r][c] === 0) {
+          lastId = `No.${r * 9 + c + 1}`;
+        }
+      }
+    }
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (puzzle[r][c] === 0) {
+          const id = `No.${r * 9 + c + 1}`;
+          if (id !== lastId) {
+            values[id] = String(solution[r][c]);
+          }
+        }
+      }
+    }
+    const progress: ProgressData = {
+      values,
+      memos: {},
+      miss: 0,
+      difficulty: 'daily',
+      board,
+      elapsed: 120,
+    };
+    localStorage.setItem('sudoku-daily-progress', JSON.stringify(progress));
+
+    const { container } = renderGame('value=40&mode=daily');
+    const cell = document.getElementById(lastId) as HTMLElement;
+    fireEvent.click(cell);
+    const answer = cell.getAttribute('data-ans') as string;
+    fireEvent.click(
+      document.getElementById(`panelNo.${answer}`) as HTMLElement
+    );
+    expect(document.getElementById('finish-difficulty')?.textContent).toBe(
+      'デイリーチャレンジ'
+    );
+    expect(document.getElementById('finish-streak')?.textContent).toBe(
+      '1 日連続'
+    );
+    const record = JSON.parse(
+      localStorage.getItem('sudoku-daily-record') as string
+    );
+    expect(record.streak).toBe(1);
+    expect(record.lastClearedDate).toBe(todayDateKey());
+    // 通常のクリア統計には記録されない
+    expect(localStorage.getItem('sudoku-stats')).toBeNull();
+    expect(localStorage.getItem('sudoku-daily-progress')).toBeNull();
+    expect(cells(container)).toHaveLength(81);
+  });
+});
+
+test('サウンド切替が保存に反映される', () => {
+  renderGame('value=30');
+  const toggle = document.getElementById('soundEnabled') as HTMLInputElement;
+  expect(toggle.checked).toBe(true);
+  fireEvent.click(toggle);
+  expect(localStorage.getItem('sudoku-sound-enabled')).toBe('false');
+  fireEvent.click(toggle);
+  expect(localStorage.getItem('sudoku-sound-enabled')).toBe('true');
 });
 
 describe('レイアウトCSS（現行から引き継いだ public/css を使う）', () => {

@@ -4,6 +4,7 @@
 import type { Board } from './generator';
 
 export const PROGRESS_KEY = 'sudoku-progress';
+export const DAILY_PROGRESS_KEY = 'sudoku-daily-progress';
 export const STATS_KEY = 'sudoku-stats';
 export const THEME_KEY = 'sudoku-theme';
 export const BOARD_KEY = 'board';
@@ -65,6 +66,41 @@ export function saveProgress(data: ProgressData): void {
 export function clearProgress(): void {
   try {
     localStorage.removeItem(PROGRESS_KEY);
+  } catch (e) {
+    // 何もしない
+  }
+}
+
+// デイリーチャレンジの途中保存（sudoku-daily-progress）。通常モードの
+// 途中保存（sudoku-progress）とは別キーで、日が変われば破棄する。
+// 形式は ProgressData と同一（difficulty は 'daily'）。
+export function loadDailyProgress(): ProgressData | null {
+  try {
+    const raw = localStorage.getItem(DAILY_PROGRESS_KEY);
+    if (!raw) {
+      return null;
+    }
+    const data = JSON.parse(raw) as ProgressData;
+    if (!data || !data.board) {
+      return null;
+    }
+    return data;
+  } catch (e) {
+    return null;
+  }
+}
+
+export function saveDailyProgress(data: ProgressData): void {
+  try {
+    localStorage.setItem(DAILY_PROGRESS_KEY, JSON.stringify(data));
+  } catch (e) {
+    // 保存に失敗してもゲーム自体は続行する
+  }
+}
+
+export function clearDailyProgress(): void {
+  try {
+    localStorage.removeItem(DAILY_PROGRESS_KEY);
   } catch (e) {
     // 何もしない
   }
