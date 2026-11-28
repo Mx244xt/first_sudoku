@@ -1,6 +1,8 @@
 :root {
   --base-color: #ffffff;
   --side-color: #e5e5e5;
+  /* 盤面・数字キー・操作ボタンの幅をこの1つの変数で統一し、中央に揃える */
+  --game-width: 60vmin;
 }
 
 /* ダークモード（html.dark は theme.js と設定スイッチで付け外しする） */
@@ -210,8 +212,9 @@ button {
 }
 
 #container {
-  display: grid;
-  justify-content: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
 }
 
@@ -245,14 +248,52 @@ button {
   font-size: 1.375rem;
 }
 
+/* 盤面とポーズ用カバーを重ねるためのラッパー */
+#board-wrap {
+  position: relative;
+  width: var(--game-width);
+  height: var(--game-width);
+}
+
 #grid-container {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
   grid-template-rows: repeat(9, 1fr);
   border: 1.5px solid #848484;
-  width: 60vmin;
-  height: 60vmin;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
   background-color: var(--base-color);
+}
+
+/* ポーズ中だけ盤面全体を覆い、数字が見えないようにする */
+#pause-cover {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background-color: var(--base-color);
+  border: 1.5px solid #848484;
+  box-sizing: border-box;
+  cursor: pointer;
+  z-index: 5;
+}
+
+body.board-paused #pause-cover {
+  display: flex;
+}
+
+.pause-cover-title {
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+.pause-cover-hint {
+  font-size: 0.875rem;
+  color: #999;
 }
 
 .cell {
@@ -314,7 +355,9 @@ button {
 
 section {
   display: flex;
-  justify-content: space-around;
+  justify-content: space-between;
+  align-items: center;
+  width: var(--game-width);
 }
 
 .icon {
@@ -330,12 +373,12 @@ section {
   display: flex;
   justify-content: center;
   flex-direction: row;
-  height: 10vmin;
+  width: var(--game-width);
 }
 
 .panel {
-  width: 6.5vmin;
-  height: 6.5vmin;
+  flex: 1 1 0;
+  aspect-ratio: 1;
   text-align: center;
   position: relative;
   justify-content: center;
@@ -351,6 +394,12 @@ section {
   user-select: none;
 }
 
+/* 9マス置き切った数字は、空白にせず薄く表示して「使い切り」を示す */
+.panel.exhausted {
+  opacity: 0.3;
+  box-shadow: none;
+}
+
 .panel:active {
   background-color: #e7f3ff;
 }
@@ -361,16 +410,20 @@ section {
   display: flex;
   justify-content: center;
   gap: 2vmin;
+  width: var(--game-width);
 }
 
 .subPanel {
-  padding: 1vmin 3vmin;
+  flex: 1 1 0;
+  padding: 1vmin 0.5vmin;
   border: 0.1vmin solid #4f7ca1;
   box-shadow: 0px 5px 5px #e2e2e2;
   background-color: var(--base-color);
   border-radius: 1vmin;
   font-size: 2.5vmin;
   color: #4f7ca1;
+  /* ラベルが縦に割れて折り返さないようにする */
+  white-space: nowrap;
   touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
@@ -402,9 +455,8 @@ section {
 }
 
 @media screen and (max-width: 600px) {
-  #grid-container {
-    width: 90vmin;
-    height: 90vmin;
+  :root {
+    --game-width: 90vw;
   }
 
   .side_menu {
@@ -415,18 +467,9 @@ section {
     font-size: 6vw;
   }
 
-  #inputPanel-container {
-    width: 100%;
-    height: auto;
-  }
-
   .panel {
-    width: 10vmin;
-    height: 10vmin;
     margin: 0 0.1vw;
     font-size: 6vw;
-    border-radius: 1vmin;
-    border: 0.1vmin solid #4f7ca1;
   }
 
   .memo-grid span {
@@ -434,8 +477,8 @@ section {
   }
 
   .subPanel {
-    font-size: 4vw;
-    padding: 1.5vmin 5vmin;
+    font-size: 3.4vw;
+    padding: 1.5vmin 0;
   }
 
   .panel:active {

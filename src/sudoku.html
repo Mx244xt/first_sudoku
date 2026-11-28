@@ -88,7 +88,7 @@
         </button>
       </div>
     </div>
-    <div id="container" class="cherry-blossom-container">
+    <div id="container">
       <h1 id="title">初めての数独</h1>
       <section>
         <a id="back_page" href="./index.html">戻る</a>
@@ -119,7 +119,13 @@
           <div id="timer">00:00:00</div>
         </div>
       </section>
-      <div id="grid-container"></div>
+      <div id="board-wrap">
+        <div id="grid-container"></div>
+        <div id="pause-cover" aria-hidden="true">
+          <span class="pause-cover-title">一時停止中</span>
+          <span class="pause-cover-hint">タップで再開</span>
+        </div>
+      </div>
       <div id="inputPanel-container"></div>
       <div id="subPanel-container">
         <button id="memoToggle" class="subPanel" aria-pressed="false">
@@ -130,10 +136,37 @@
         <button id="eraseButton" class="subPanel">消しゴム</button>
       </div>
     </div>
+    <div id="finish-dialog" class="finish-dialog" hidden>
+      <div class="finish-dialog-box">
+        <h2 class="finish-dialog-title">クリア！</h2>
+        <dl class="finish-stats">
+          <div class="finish-stat">
+            <dt>難易度</dt>
+            <dd id="finish-difficulty">-</dd>
+          </div>
+          <div class="finish-stat">
+            <dt>タイム</dt>
+            <dd id="finish-time">00:00:00</dd>
+          </div>
+          <div class="finish-stat">
+            <dt>ミス</dt>
+            <dd id="finish-miss">0</dd>
+          </div>
+        </dl>
+        <div class="finish-buttons">
+          <button id="finish-next" class="finish-button primary">
+            次の問題
+          </button>
+          <a id="finish-top" class="finish-button" href="./index.html">
+            トップへ戻る
+          </a>
+        </div>
+      </div>
+    </div>
     <script type="text/javascript" src="./js/problemGeneration.js"></script>
     <script type="text/javascript" src="./js/initialSetting.js"></script>
     <script type="text/javascript" src="./js/clickEvent.js"></script>
-    <script type="text/javascript" src="./js/cherryBlossom.js"></script>
+    <script type="text/javascript" src="./js/confetti.js"></script>
     <script type="text/javascript" src="./js/timerEvent.js"></script>
   </body>
 </html>

@@ -152,6 +152,9 @@ function updateUndoButton() {
 }
 
 function undoLastAction() {
+  if (document.body.classList.contains('board-paused')) {
+    return;
+  }
   if (historyStack.length === 0) {
     return;
   }
@@ -167,6 +170,9 @@ function undoLastAction() {
 
 // 消しゴム：選択中のセルに入れた数字やメモを取り消す（初期表示の数字は消せない）
 function eraseCell() {
+  if (document.body.classList.contains('board-paused')) {
+    return;
+  }
   if (!clickedElement) {
     return;
   }
@@ -410,29 +416,73 @@ function highlightSameNumber(ELEMENT, SAME_NUMBER) {
 
 
 
+let finishShown = false;
+
 function targetCount() {
   const TARGET_ELEMENT = document.getElementsByClassName('cell');
   let allCount = 0;
   for (let i = 1; i <= 9; i++) {
     const COUNT = occurrences(TARGET_ELEMENT, i);
+    const PANEL = document.getElementById('panelNo.' + i);
     if (COUNT < 9) {
-      // 消しゴムやUndoで数が減ったら、入力パネルの数字も戻す
-      document.getElementById('panelNo.' + i).textContent = i;
+      // 消しゴムやUndoで数が減ったら、入力パネルも使える状態に戻す
+      PANEL.classList.remove('exhausted');
     }
     if (COUNT === 9) {
-      document.getElementById('panelNo.' + i).textContent = "";
+      // 置き切った数字は空白にせず、薄く表示して使い切りを示す
+      PANEL.classList.add('exhausted');
       allCount++;
-      if (allCount == 9) {
+      if (allCount == 9 && !finishShown) {
+        finishShown = true;
         const FINISH = document.querySelectorAll(".cell");
         FINISH.forEach(fin => fin.style.backgroundColor = LINE_COLOR);
         recordStats();
         timerPause();
-        document.body.classList.add('cherry-blossom-container')
-        cherryBlossom();
+        confetti();
+        showFinishDialog();
       }
     }
   }
 }
+
+// クリア時の完了ダイアログ（難易度・タイム・ミス数を表示する）
+const FINISH_DIFFICULTY_NAMES = {
+  '1': 'demo',
+  '30': 'イージー',
+  '40': 'ノーマル',
+  '50': 'ハード',
+  '55': 'エキスパート'
+};
+
+function formatElapsedTime(sec) {
+  const hours = Math.floor(sec / 3600);
+  const minutes = Math.floor((sec % 3600) / 60);
+  const seconds = sec % 60;
+  const pad = (n) => n.toString().padStart(2, '0');
+  return pad(hours) + ':' + pad(minutes) + ':' + pad(seconds);
+}
+
+function showFinishDialog() {
+  const dialog = document.getElementById('finish-dialog');
+  if (!dialog) return;
+  document.getElementById('finish-difficulty').textContent =
+    FINISH_DIFFICULTY_NAMES[ String(difficulty) ] || difficulty;
+  document.getElementById('finish-time').textContent =
+    formatElapsedTime(elapsedTime);
+  document.getElementById('finish-miss').textContent = missCounter;
+  dialog.hidden = false;
+}
+
+// 「次の問題」：クリア済みの途中保存は recordStats() で消えているので、
+// 読み直せば同じ難易度の新しい問題になる
+function finishDialogEvent() {
+  const nextButton = document.getElementById('finish-next');
+  if (!nextButton) return;
+  nextButton.addEventListener('click', () => {
+    location.reload();
+  });
+}
+finishDialogEvent();
 
 function occurrences(matrix, num) {
   let count = 0;
@@ -448,12 +498,20 @@ let panels = document.getElementsByClassName('panel');
 for (let i = 0; i < panels.length; i++) {
   panels[ i ].addEventListener('click', (event) => {
     let panel = event.target;
+    // 置き切った数字のキーは押しても反応しない
+    if (panel.classList.contains('exhausted')) {
+      return;
+    }
     inputNumber(panel.textContent);
   });
 }
 
 function inputNumber(num) {
   console.log(clickedElement)
+  // ポーズ中は盤面が見えないので、数字入力も受け付けない
+  if (document.body.classList.contains('board-paused')) {
+    return;
+  }
   if (num) {
     // メモモード中は、未入力セルへの数字タップをメモの付け外しとして扱う
     if (memoMode && clickedElement && getCellValue(clickedElement) === '') {
@@ -510,6 +568,9 @@ function hintEvent() {
   const hintButton = document.getElementById('hintButton');
   if (!hintButton) return;
   hintButton.addEventListener('click', () => {
+    if (document.body.classList.contains('board-paused')) {
+      return;
+    }
     let cell = clickedElement;
     if (!cell || getCellValue(cell) !== '') {
       cell = null;
