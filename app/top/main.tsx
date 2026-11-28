@@ -1,10 +1,4 @@
 import { createRoot } from 'react-dom/client';
+import TopPage from './TopPage';
 
-// フェーズ1（土台）時点の仮エントリ。画面の React 実装はフェーズ2で行う。
-function TopPagePlaceholder() {
-  return <p>React 化フェーズ1（土台構築中）</p>;
-}
-
-createRoot(document.getElementById('root') as HTMLElement).render(
-  <TopPagePlaceholder />
-);
+createRoot(document.getElementById('root') as HTMLElement).render(<TopPage />);
