@@ -57,6 +57,10 @@ button:hover {
   background-color: #EA524E;
 }
 
+#expert {
+  background-color: #7B4EA8;
+}
+
 @media screen and (max-width: 600px) {
   button {
     font-size: 6vw;
