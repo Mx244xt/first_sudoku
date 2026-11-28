@@ -8,6 +8,8 @@ const rootDir = fileURLToPath(new URL('.', import.meta.url));
 // 併存させる。ビルド成果物は dist/ に出す（フェーズ3で配信先を切替）。
 export default defineConfig({
   root: 'app',
+  // S3 のルートから配信されるため、相対パスでアセットを参照する
+  base: './',
   plugins: [react()],
   build: {
     outDir: '../dist',

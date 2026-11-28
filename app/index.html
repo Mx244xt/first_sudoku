@@ -2,8 +2,29 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // 保存済みのテーマ（ダークモード）を描画前に適用する（現行 theme.js と同じ）
+      (function () {
+        try {
+          if (localStorage.getItem('sudoku-theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {
+          // テーマが適用できなくてもゲーム自体には影響しない
+        }
+      })();
+    </script>
+    <link rel="stylesheet" href="./css/reset.css" />
+    <link rel="stylesheet" href="./css/style.css" />
     <title>数独アプリ</title>
+    <link rel="icon" href="./image/favicons/favicon.ico" id="favicon" />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="./image/favicons/apple-touch-icon.png"
+    />
   </head>
   <body>
     <div id="root"></div>
