@@ -6,7 +6,7 @@ https://sudoku.mx244.com/
 
 ## サイト概要
 
-Vanilla JavaScript で作成した数独アプリです。
+数独アプリです。当初は Vanilla JavaScript で作成し、2026年11月に React + TypeScript + Vite へ移行しました（移行計画: docs/react-migration-plan.md、旧版は src/ にロールバック用として残置）。
 
 難易度を選択し、通常の数独のように遊ぶことができます。
 
@@ -37,7 +37,7 @@ iOS アプリの「ナンプレ　パズル」 と言うアプリを参考に作
 
 - HTML
 - CSS
-- JavaScript
+- TypeScript（React 18 + Vite）
 
 ### デザイン
 
