@@ -1,0 +1,1 @@
+{"description":"数独WEBアプリケーション（vanilla JS）。テスト実行専用の package.json で、本番デプロイは src/ のみを対象とする。","devDependencies":{"jsdom":"^25.0.1"},"name":"first_sudoku","private":true,"scripts":{"test":"node --test tests/sudoku.test.js"},"version":"1.0.0"}

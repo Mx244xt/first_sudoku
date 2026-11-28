@@ -8,11 +8,21 @@ window.addEventListener('DOMContentLoaded', function () {
   timerStrat();
 });
 startButton.addEventListener('click', () => {
+  document.body.classList.remove('board-paused');
   timerStrat();
 });
 pauseButton.addEventListener('click', () => {
+  // ポーズ中は盤面をカバーで隠す（body のクラスで CSS が切り替わる）
+  document.body.classList.add('board-paused');
   timerPause();
 });
+// カバーをタップしても再開できる
+const pauseCover = document.getElementById('pause-cover');
+if (pauseCover) {
+  pauseCover.addEventListener('click', () => {
+    startButton.click();
+  });
+}
 resetButton.addEventListener('click', () => {
   // リセットは新しい問題でやり直す操作なので、途中保存を消してから読み直す
   try {
