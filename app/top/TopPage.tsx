@@ -1,14 +1,27 @@
 import { useState } from 'react';
 import { loadProgress, loadStats, type ProgressData, type StatsData } from '../lib/storage';
+import {
+  formatDateKey,
+  isDailyClearedToday,
+  loadDailyRecord,
+  todayDateKey,
+} from '../lib/daily';
 import { difficultyName, formatElapsedTime } from '../lib/format';
 
 // トップ画面。現行 index.html + indexInfo.js の表示をそのまま再現する。
 export default function TopPage() {
   const [progress] = useState<ProgressData | null>(() => loadProgress());
   const [stats] = useState<StatsData>(() => loadStats());
+  const [dailyRecord] = useState(() => loadDailyRecord());
+  const dailyDateKey = todayDateKey();
+  const dailyCleared = isDailyClearedToday(dailyRecord, dailyDateKey);
 
   const go = (value: number) => {
     window.location.href = `./sudoku.html?value=${value}`;
+  };
+
+  const goDaily = () => {
+    window.location.href = `./sudoku.html?value=40&mode=daily`;
   };
 
   const statLines: string[] = [];
@@ -45,6 +58,23 @@ export default function TopPage() {
         <button onClick={() => go(55)} id="expert">
           エキスパート
         </button>
+        <button onClick={goDaily} id="daily">
+          デイリーチャレンジ（{formatDateKey(dailyDateKey)}）
+        </button>
+        <div
+          id="dailyInfo"
+          style={
+            dailyCleared || dailyRecord.streak > 0
+              ? { display: 'block' }
+              : undefined
+          }
+        >
+          {dailyCleared
+            ? `本日クリア済み・連続 ${dailyRecord.streak} 日`
+            : dailyRecord.streak > 0
+              ? `連続 ${dailyRecord.streak} 日・今日の問題に挑戦しよう`
+              : ''}
+        </div>
         <div id="resumeInfo" style={progress ? { display: 'block' } : undefined}>
           {progress && (
             <a href={`./sudoku.html?value=${progress.difficulty}`}>

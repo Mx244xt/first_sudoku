@@ -11,6 +11,11 @@ import {
   type GameState,
 } from './useSudokuGame';
 import { loadTheme, saveTheme } from '../lib/storage';
+import { formatDateKey } from '../lib/daily';
+import {
+  isSoundEnabled,
+  setSoundEnabled as saveSoundEnabled,
+} from '../lib/sound';
 import { difficultyName, formatElapsedTime } from '../lib/format';
 
 // ハイライト色はダークモードに合わせて切り替える（現行 clickEvent.js と同じ値）
@@ -93,7 +98,8 @@ function SwitchRow(props: {
 export default function GamePage() {
   const params = new URLSearchParams(window.location.search);
   const difficulty = params.get('value') ?? '30';
-  const game = useSudokuGame(difficulty);
+  const daily = params.get('mode') === 'daily';
+  const game = useSudokuGame(difficulty, { daily });
   const { state } = game;
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -101,6 +107,14 @@ export default function GamePage() {
   const [highlightSame, setHighlightSame] = useState(true);
   const [areaHighlight, setAreaHighlight] = useState(true);
   const [dark, setDark] = useState<boolean>(() => loadTheme() === 'dark');
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() =>
+    isSoundEnabled()
+  );
+
+  const toggleSound = (enabled: boolean) => {
+    setSoundEnabled(enabled);
+    saveSoundEnabled(enabled);
+  };
 
   const colors = dark ? COLORS.dark : COLORS.light;
   const counts = countByDigit(state);
@@ -189,6 +203,13 @@ export default function GamePage() {
             checked={dark}
             onChange={setDark}
           />
+          <SwitchRow
+            label="サウンド"
+            description="数字の配置・エラー・クリア時の効果音を鳴らす"
+            inputId="soundEnabled"
+            checked={soundEnabled}
+            onChange={toggleSound}
+          />
         </nav>
       </div>
       <div className="header">
@@ -203,7 +224,11 @@ export default function GamePage() {
         </div>
       </div>
       <div id="container">
-        <h1 id="title">初めての数独</h1>
+        <h1 id="title">
+          {daily
+            ? `デイリーチャレンジ ${formatDateKey(game.dateKey)}`
+            : '初めての数独'}
+        </h1>
         <section>
           <a id="back_page" href="./index.html">
             戻る
@@ -341,7 +366,9 @@ export default function GamePage() {
           <dl className="finish-stats">
             <div className="finish-stat">
               <dt>難易度</dt>
-              <dd id="finish-difficulty">{difficultyName(difficulty)}</dd>
+              <dd id="finish-difficulty">
+                {daily ? 'デイリーチャレンジ' : difficultyName(difficulty)}
+              </dd>
             </div>
             <div className="finish-stat">
               <dt>タイム</dt>
@@ -351,6 +378,12 @@ export default function GamePage() {
               <dt>ミス</dt>
               <dd id="finish-miss">{state.miss}</dd>
             </div>
+            {daily && game.dailyRecord && (
+              <div className="finish-stat">
+                <dt>連続記録</dt>
+                <dd id="finish-streak">{game.dailyRecord.streak} 日連続</dd>
+              </div>
+            )}
           </dl>
           <div className="finish-buttons">
             <button
@@ -358,7 +391,7 @@ export default function GamePage() {
               className="finish-button primary"
               onClick={() => window.location.reload()}
             >
-              次の問題
+              {daily ? 'もう一度プレイ' : '次の問題'}
             </button>
             <a id="finish-top" className="finish-button" href="./index.html">
               トップへ戻る

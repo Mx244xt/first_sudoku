@@ -26,6 +26,29 @@ test('難易度ボタンと demo リンクが表示される', () => {
   expect(container.querySelector('#statsInfo')?.textContent).toBe('');
 });
 
+test('デイリーチャレンジボタンが表示される', () => {
+  const { container } = render(<TopPage />);
+  const daily = container.querySelector('#daily') as HTMLButtonElement;
+  expect(daily).not.toBeNull();
+  expect(daily.textContent).toContain('デイリーチャレンジ');
+  // 記録がなければストリーク表示は出ない
+  expect(container.querySelector('#dailyInfo')?.textContent).toBe('');
+});
+
+test('デイリーのクリア記録があればストリークが表示される', () => {
+  const today = new Date();
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  localStorage.setItem(
+    'sudoku-daily-record',
+    JSON.stringify({ lastClearedDate: todayKey, streak: 3, bestTime: 300 })
+  );
+  const { container } = render(<TopPage />);
+  expect(container.querySelector('#dailyInfo')?.textContent).toBe(
+    '本日クリア済み・連続 3 日'
+  );
+});
+
 test('途中保存があれば再開リンク、統計があれば記録が表示される', () => {
   const progress: ProgressData = {
     values: { 'No.1': '5', 'No.2': '3' },
