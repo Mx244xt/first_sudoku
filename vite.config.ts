@@ -4,8 +4,8 @@ import react from '@vitejs/plugin-react';
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
 
-// React 版アプリは app/ 配下に置き、現行の src/（Vanilla JS 版）とは
-// 併存させる。ビルド成果物は dist/ に出す（フェーズ3で配信先を切替）。
+// React 版アプリは app/ 配下に置く。ビルド成果物は dist/ に出す
+// （旧 Vanilla JS 版の src/ は 2026-12-07 に削除済み）。
 export default defineConfig({
   root: 'app',
   // S3 のルートから配信されるため、相対パスでアセットを参照する

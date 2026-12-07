@@ -1,6 +1,6 @@
-// 問題生成ロジック。現行の src/js/problemGeneration.js を純粋関数として
+// 問題生成ロジック。旧版の src/js/problemGeneration.js を純粋関数として
 // TypeScript に移植したもの。生成仕様（完成盤面の作り方、解の一意性を
-// 保ちながらの除去、難易度ごとの除去数）は現行と同一。
+// 保ちながらの除去、難易度ごとの除去数）は旧版と同一。
 
 export type Board = number[][];
 

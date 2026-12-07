@@ -22,13 +22,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # React 版（app/）の単体・統合テストと、現行版の jsdom テストを通してから配信する
+      # React 版（app/）の単体・統合テストを通してから配信する
+      # （旧 Vanilla JS 版とその統合テストは 2026-12-07 に削除済み）
       - name: Test
-        run: |
-          npm run test:unit
-          npm test
+        run: npm run test:unit
 
-      # React 化フェーズ3：配信対象を src（Vanilla JS）の直接コピーから
+      # React 化フェーズ3：配信対象を旧版の直接コピーから
       # Vite のビルド成果物（dist）へ切り替えた
       - name: Build
         run: npm run build

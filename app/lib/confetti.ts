@@ -1,4 +1,4 @@
-// クリア時の紙吹雪。現行の src/js/confetti.js をそのまま移植。
+// クリア時の紙吹雪。旧版の src/js/confetti.js をそのまま移植。
 // 外部ライブラリは使わず、Canvas にカラフルな紙片を舞わせるだけの
 // 軽量な自前実装。数秒で全ての紙片が落ちきり、Canvas は消える。
 export function confetti(): void {

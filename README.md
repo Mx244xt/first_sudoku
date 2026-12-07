@@ -6,7 +6,7 @@ https://sudoku.mx244.com/
 
 ## サイト概要
 
-数独アプリです。当初は Vanilla JavaScript で作成し、2026年11月に React + TypeScript + Vite へ移行しました（移行計画: docs/react-migration-plan.md、旧版は src/ にロールバック用として残置）。
+数独アプリです。当初は Vanilla JavaScript で作成し、2026年11月に React + TypeScript + Vite へ移行しました（移行計画: docs/react-migration-plan.md）。旧版（src/）はロールバック用に残していましたが、2026年12月7日に削除しました（Git の履歴から復元できます）。
 
 難易度を選択し、通常の数独のように遊ぶことができます。
 
