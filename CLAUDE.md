@@ -2,7 +2,7 @@
 
 数独 Web アプリケーション。本番: https://sudoku.mx244.com/
 
-当初は Vanilla JavaScript で作成し、2026-11 に React + TypeScript + Vite へ移行した（フェーズ1〜3完了）。旧版はロールバック用に残してあるが、現在の本体は React 版である。以前の本ファイルにあった「vanilla JS製・package.json なし、ビルドなし・`src/` を直接コピーして配信」という記述は移行前のもので、現状とは異なる（2026-12-07 に現状へ書き直し）。
+当初は Vanilla JavaScript で作成し、2026-11 に React + TypeScript + Vite へ移行した（フェーズ1〜3完了）。現在の本体は React 版で、旧版は 2026-12-07 に削除した（下記の「旧版 (`src/`) の位置付け」参照）。以前の本ファイルにあった「vanilla JS製・package.json なし、ビルドなし・`src/` を直接コピーして配信」という記述は移行前のもので、現状とは異なる（2026-12-07 に現状へ書き直し）。
 
 ## 進め方
 
@@ -32,9 +32,10 @@
 
 ## 旧版 (`src/`) の位置付け
 
-- `src/` は移行前の Vanilla JavaScript 版。ロールバック用に1世代分だけ残置している（`package.json` の description と移行計画フェーズ3の完了条件に基づく）
-- 現在はビルド・配信の対象ではない。新機能や修正は `src/` ではなく `app/` 側に入れる
-- 削除するかどうか・いつ削除するかは未決定。削除はユーザーの判断を得てから行う
+- `src/` は移行前の Vanilla JavaScript 版。移行後はロールバック用に1世代分だけ残置していたが、2026-12-07 にユーザーの決定で削除した
+- 旧版が必要になった場合は Git の履歴から復元できる（削除直前の状態は削除コミットの親コミットに残っている）
+- 旧版専用の統合テスト `tests/sudoku.test.js`（`npm test`）も旧版と一緒に削除した。現在のテストは Vitest（`npm run test:unit`）のみ
+- 新機能や修正は `app/` 側に入れる
 
 ## コマンド
 
@@ -44,7 +45,6 @@
 npm ci             # 依存のインストール（Node 22 を CI で使用）
 npm run build      # 型チェック (tsc) + Vite ビルド。成果物は dist/
 npm run test:unit  # Vitest（app/ 配下の *.test.ts / *.test.tsx、jsdom）
-npm test           # 旧版の統合テスト（node --test tests/sudoku.test.js、jsdom）
 npm run typecheck  # tsc --noEmit
 ```
 
@@ -53,13 +53,13 @@ npm run typecheck  # tsc --noEmit
 ## テスト
 
 - 単体・コンポーネントテスト: Vitest + Testing Library（`app/**/*.test.{ts,tsx}`）。問題生成、デイリー（シード・ストリーク等）、サウンド、保存、TopPage / GamePage を対象とする
-- 旧版の統合テスト: `tests/sudoku.test.js`（`npm test`）。移行後も残してあり、デプロイワークフローでも両方を実行する
-- PR 向けの CI ワークフローは無い。テストが自動で回るのは `master` への push 時（デプロイワークフローの Test ステップ）のみなので、マージ前に手元で `npm run test:unit` と `npm test` と `npm run build` を通すこと
+- 旧版の統合テスト（`tests/sudoku.test.js`）は旧版の削除と一緒に 2026-12-07 に削除した
+- PR 向けの CI ワークフローは無い。テストが自動で回るのは `master` への push 時（デプロイワークフローの Test ステップ）のみなので、マージ前に手元で `npm run test:unit` と `npm run build` を通すこと
 
 ## デプロイ
 
 - `master` ブランチへの push → GitHub Actions (`.github/workflows/main.yml`) が本番デプロイになる
-- 手順（ワークフローの実装どおり）: `npm ci` → テスト（`test:unit` と `npm test`）→ `npm run build` → `aws s3 cp --recursive` で `dist/` を S3 バケット `sudoku-mx244.com`（us-east-1）へ配信 → CloudFront 無効化
+- 手順（ワークフローの実装どおり）: `npm ci` → テスト（`test:unit`）→ `npm run build` → `aws s3 cp --recursive` で `dist/` を S3 バケット `sudoku-mx244.com`（us-east-1）へ配信 → CloudFront 無効化
 - CloudFront 無効化は必須の手順としてワークフローに組み込み済み（2026-11-28 追加）。S3 へ反映しただけではキャッシュに旧版が残るため、無効化ステップを外さないこと。ディストリビューション ID はワークフロー内に記載されているものを使う（本ファイルには転記しない）
 - 旧版時代の「`src/` を直接コピーする」デプロイはフェーズ3（PR #15）で `dist/` 配信へ切り替え済み
 - 注意: GitHub 上のデフォルトブランチは `main` だが、デプロイ対象は `master` で、両者は一致していない（2026-12-07 確認時点で `master` が先行している）。作業ブランチを切るときと PR の向き先を取り違えないこと。デフォルトブランチをどうするかは未整理のままである
@@ -68,6 +68,7 @@ npm run typecheck  # tsc --noEmit
 
 - React 化フェーズ1（土台、PR #13）、フェーズ2（画面移植、PR #14）、フェーズ3（本番切替、PR #15）まで完了し、本番は React 版が配信されている
 - デイリーチャレンジとサウンドを追加済み（PR #16）: 1日1問（日付シードの決定論的問題）、クリア記録・ストリーク・ベストタイム、合成音のみの効果音（切替可）
+- 旧 Vanilla JS 版（`src/`）と旧版専用の統合テストは 2026-12-07 に削除した（Git の履歴から復元可能）
 - それ以前に揃った機能: 解の一意性チェック付き問題生成と難易度4段階、メモ、ヒント、Undo、消しゴム、キーボード操作、途中保存、クリア統計、ダークモード、タイマー、ポーズで盤面を隠す、クリア時の紙吹雪と完了ダイアログ
 
 ## 既知の注意

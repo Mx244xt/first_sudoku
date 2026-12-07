@@ -6,7 +6,7 @@ import { generateDailyProblem, todayDateKey } from '../lib/daily';
 import type { ProgressData } from '../lib/storage';
 
 // jsdom には Canvas 実装がないため、紙吹雪の描画先だけスタブする
-// （現行 tests/sudoku.test.js と同じ方法）
+// （旧版の統合テストと同様の方法）
 function stubCanvas() {
   HTMLCanvasElement.prototype.getContext = function () {
     return {
