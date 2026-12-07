@@ -9,7 +9,7 @@
 - 返答・ドキュメント・コメントは日本語で書く
 - 方針（2026-11-28 ユーザー指示）: AI 駆動開発でリッチに改修していく
 - 大規模な作り直しは計画を立ててユーザーに示し、承認を得てから着手する（React 化はこの手順で実施済み: `docs/react-migration-plan.md`、PR #11 計画 → #13〜#15 で移行）
-- `master` ブランチへのマージ（=本番デプロイ）と AWS 設定変更は都度承認が必要
+- `main` ブランチへのマージ（=本番デプロイ）と AWS 設定変更は都度承認が必要
 - 実データ・秘密情報はリポジトリに書かない
 
 ## 構成
@@ -54,15 +54,15 @@ npm run typecheck  # tsc --noEmit
 
 - 単体・コンポーネントテスト: Vitest + Testing Library（`app/**/*.test.{ts,tsx}`）。問題生成、デイリー（シード・ストリーク等）、サウンド、保存、TopPage / GamePage を対象とする
 - 旧版の統合テスト（`tests/sudoku.test.js`）は旧版の削除と一緒に 2026-12-07 に削除した
-- PR 向けの CI ワークフローは無い。テストが自動で回るのは `master` への push 時（デプロイワークフローの Test ステップ）のみなので、マージ前に手元で `npm run test:unit` と `npm run build` を通すこと
+- PR 向けの CI ワークフローは無い。テストが自動で回るのは `main` への push 時（デプロイワークフローの Test ステップ）のみなので、マージ前に手元で `npm run test:unit` と `npm run build` を通すこと
 
 ## デプロイ
 
-- `master` ブランチへの push → GitHub Actions (`.github/workflows/main.yml`) が本番デプロイになる
+- `main` ブランチへの push → GitHub Actions (`.github/workflows/main.yml`) が本番デプロイになる
 - 手順（ワークフローの実装どおり）: `npm ci` → テスト（`test:unit`）→ `npm run build` → `aws s3 cp --recursive` で `dist/` を S3 バケット `sudoku-mx244.com`（us-east-1）へ配信 → CloudFront 無効化
 - CloudFront 無効化は必須の手順としてワークフローに組み込み済み（2026-11-28 追加）。S3 へ反映しただけではキャッシュに旧版が残るため、無効化ステップを外さないこと。ディストリビューション ID はワークフロー内に記載されているものを使う（本ファイルには転記しない）
 - 旧版時代の「`src/` を直接コピーする」デプロイはフェーズ3（PR #15）で `dist/` 配信へ切り替え済み
-- 注意: GitHub 上のデフォルトブランチは `main` だが、デプロイ対象は `master` で、両者は一致していない（2026-12-07 確認時点で `master` が先行している）。作業ブランチを切るときと PR の向き先を取り違えないこと。デフォルトブランチをどうするかは未整理のままである
+- 注意: 2026-12-07 に `master` を `main` へ fast-forward マージして統一した（ユーザー判断）。デフォルトブランチ＝デプロイ対象＝`main`。`master` ブランチは削除せず残してある（削除の要否はユーザー判断待ち）
 
 ## 現在の状況（2026-12-07）
 
